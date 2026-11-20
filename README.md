@@ -65,4 +65,4 @@ git push -u origin main           # 推送到远程
 
 | 姓名 | git 仓库 | 项目 push | 数据库查看 |
 | ---- | -------- | --------- | ---------- |
-| （填写本人姓名） | （填写远程仓库地址） | 已 push | 本项目暂未涉及数据库 |
+| 张宇超 | https://github.com/ikun-ai-liguan/fastapi-learn | 已 push | 本项目暂未涉及数据库 |

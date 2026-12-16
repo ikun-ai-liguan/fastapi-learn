@@ -460,7 +460,7 @@ python main.py
 | 1203 待办导入导出 | 已完成 | `routers/data.py`：`GET /api/data/export` 导出 CSV、`GET /api/data/import/template` 模板、`POST /api/data/import` CSV 导入、`POST /api/data/import-file` 智能导入；前端按钮「导出 CSV / 下载导入模板 / 导入 CSV / 智能导入」 |
 | 1203 助手对话框加附件操作 | 已完成 | 助手输入区「📎 上传文件，让 AI 自动提取待办」（`.txt/.md/.csv/.json/.pdf`），解析后进入确认弹窗再批量创建；未配置模型或调用失败时，`.txt/.md` 自动降级为本地按行规则提取，保证附件功能可用 |
 | 1210 公网部署（笔记中的 5 种方案任选） | 已完成 | 托管平台部署，线上地址见「在线演示」；另附 `Dockerfile`、`docker-compose.yml`、`app.sh`（WSL / 云服务器可用） |
-| 期末增强（额外） | 已完成 | 截止日期 `due_date` 全链路、轻量迁移、概览统计 `/api/todos/summary`、逾期筛选、助手 `postpone_todo` 延后意图、访问日志中间件、23 条 pytest 用例 |
+| 期末增强（额外） | 已完成 | 截止日期 `due_date` 全链路、轻量迁移、概览统计 `/api/todos/summary`、逾期筛选、助手 `postpone_todo` 延后意图、访问日志中间件、29 条 pytest 用例 |
 
 ## 进一步学习
 

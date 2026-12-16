@@ -31,6 +31,7 @@ class BusyError(RuntimeError):
 class ImportJob:
     id: str
     user_id: int
+    history_user_id: int | None
     session_id: str
     filename: str
     status: str = STATUS_RUNNING
@@ -46,7 +47,13 @@ _lock = threading.Lock()
 
 
 def start_job(
-    *, user_id: int, session_id: str, filename: str, text: str, model: str | None
+    *,
+    user_id: int,
+    history_user_id: int | None,
+    session_id: str,
+    filename: str,
+    text: str,
+    model: str | None,
 ) -> ImportJob:
     """创建并启动后台解析任务；已有运行中的任务时抛 BusyError。"""
     with _lock:
@@ -56,6 +63,7 @@ def start_job(
         job = ImportJob(
             id=uuid.uuid4().hex[:12],
             user_id=user_id,
+            history_user_id=history_user_id,
             session_id=session_id,
             filename=filename,
         )
@@ -77,7 +85,7 @@ def _run(job: ImportJob, text: str, model: str | None) -> None:
             job.filename,
             text,
             model=model,
-            user_id=job.user_id,
+            user_id=job.history_user_id,
             cancel_check=job.cancel_event.is_set,
         )
         with _lock:

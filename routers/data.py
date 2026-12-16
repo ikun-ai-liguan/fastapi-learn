@@ -127,6 +127,8 @@ def import_file(
     try:
         job = import_jobs.start_job(
             user_id=user.id,
+            # 与 /api/chat/confirm 的会话键保持一致：超级管理员在确认接口里传 None（键为 0:xxx）
+            history_user_id=None if user.is_superuser else user.id,
             session_id=session_id,
             filename=file.filename or "未命名文件",
             text=text,

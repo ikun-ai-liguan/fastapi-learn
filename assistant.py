@@ -344,6 +344,35 @@ def import_from_text(
         _current_user_id.reset(token)
 
 
+def _rule_extract_items(content: str, filename: str) -> list[dict]:
+    """无可用大模型时的本地兜底：从纯文本 / Markdown 中按行提取待办。"""
+    ext = ("." + filename.rsplit(".", 1)[-1].lower()) if "." in filename else ""
+    if ext not in (".txt", ".md", ".markdown", ".text"):
+        return []
+    out: list[dict] = []
+    seen: set[str] = set()
+    for raw in content.splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("#", "```", "|", "---", "===")):
+            continue
+        line = re.sub(r"^(?:[-*+•·]\s+|\d+\s*[.、)）]\s*|[（(]\d+[)）]\s*)", "", line).strip()
+        if len(line) < 2:
+            continue
+        title = line[:100]
+        if title in seen:
+            continue
+        seen.add(title)
+        priority = "normal"
+        if re.search(r"(紧急|马上|立刻|尽快|重要|高优|优先)", title):
+            priority = "high"
+        elif re.search(r"(不急|有空|低优|随缘)", title):
+            priority = "low"
+        out.append({"title": title, "priority": priority, "description": None})
+        if len(out) >= 50:
+            break
+    return out
+
+
 def _import_from_text(
     db: Session,
     session_id: str,
@@ -365,25 +394,22 @@ def _import_from_text(
         db, session_id, "user", f"[导入文件 {filename}] {content[:300]}", active_model
     )
 
-    if not llm.configured(db):
-        reply = (
-            "未配置可用的大模型，无法智能识别文件内容。"
-            "请先在「系统管理 → 模型配置」添加模型，或使用 CSV 模板导入。"
-        )
-        _record_conversation(db, session_id, "assistant", reply, active_model)
-        return {"type": "answer", "reply": reply}
-
+    configured = llm.configured(db)
     interaction = {
         "provider": "", "model": "", "prompt": "", "raw": None,
         "parsed": None, "latency_ms": 0, "success": False, "error": "",
     }
-    t0 = time.perf_counter()
-    try:
-        result = llm.extract_todos(db, content, model=active_model)
-    except Exception as exc:
-        result = None
-        interaction["error"] = f"{type(exc).__name__}: {exc}"
-    interaction["latency_ms"] = int((time.perf_counter() - t0) * 1000)
+    result = None
+    if configured:
+        t0 = time.perf_counter()
+        try:
+            result = llm.extract_todos(db, content, model=active_model)
+        except Exception as exc:
+            result = None
+            interaction["error"] = f"{type(exc).__name__}: {exc}"
+        interaction["latency_ms"] = int((time.perf_counter() - t0) * 1000)
+    else:
+        interaction["error"] = "未配置可用的大模型，使用本地规则兜底"
 
     items: list[dict] = []
     if result:
@@ -403,8 +429,25 @@ def _import_from_text(
         _record_conversation(db, session_id, "assistant", reply, active_model)
         return {"type": "cancelled", "reply": reply}
 
-    if not result or not items:
-        reply = f"文件「{filename}」里没有识别出可导入的待办事项。"
+    # 模型未配置或调用失败时，纯文本 / Markdown 退化为本地按行提取，保证附件功能可用
+    fallback_used = False
+    if not items and (not configured or interaction["error"]):
+        items = _rule_extract_items(content, filename)
+        fallback_used = bool(items)
+
+    if not items:
+        if interaction["error"] and not configured:
+            reply = (
+                "未配置可用的大模型，本地规则也未从文件中识别出待办。"
+                "请先在「系统管理 → 模型配置」添加模型，或使用 CSV 模板导入。"
+            )
+        elif interaction["error"]:
+            reply = (
+                f"大模型调用失败，且未能按本地规则从文件「{filename}」提取到待办。"
+                "请检查「系统管理 → 模型配置」，或使用 CSV 模板导入。"
+            )
+        else:
+            reply = f"文件「{filename}」里没有识别出可导入的待办事项。"
         _record_conversation(db, session_id, "assistant", reply, active_model)
         return {"type": "answer", "reply": reply}
 
@@ -426,14 +469,24 @@ def _import_from_text(
         _record_conversation(db, session_id, "assistant", reply, active_model)
         return {"type": "answer", "reply": reply}
 
-    steps = [
-        _api_step(),
-        {
-            "kind": "llm",
-            "title": "大模型提取",
-            "detail": f"从文件 {filename} 识别出 {len(clean)} 条待办（已去重）",
-        },
-    ]
+    if fallback_used:
+        steps = [
+            _api_step(),
+            {
+                "kind": "parse",
+                "title": "本地规则提取",
+                "detail": f"未连接可用模型，按本地规则从文件 {filename} 识别出 {len(clean)} 条待办（已去重）",
+            },
+        ]
+    else:
+        steps = [
+            _api_step(),
+            {
+                "kind": "llm",
+                "title": "大模型提取",
+                "detail": f"从文件 {filename} 识别出 {len(clean)} 条待办（已去重）",
+            },
+        ]
     result_action = _propose_create(
         db,
         session_id,

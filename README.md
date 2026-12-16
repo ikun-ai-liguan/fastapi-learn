@@ -107,7 +107,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-当前共 23 个用例，覆盖待办 CRUD、422 校验、404、分页/搜索、截止日期与排序、概览统计、助手规则解析、追问、确认/取消、延后意图以及大模型异常回退。
+当前共 29 个用例，覆盖待办 CRUD、422 校验、404、分页/搜索、截止日期与排序、概览统计、助手规则解析、追问、确认/取消、延后意图、大模型异常回退、自定义认证头，以及 CSV 导出/模板/导入与助手附件解析（管理员 / 普通用户 / 本地规则兜底 / 大模型优先）。
 
 ## Docker Compose 一键启动
 
@@ -458,7 +458,7 @@ python main.py
 | 1126 接入本地 Ollama、支持多模型切换 | 已完成 | `llm.py` 的 `_ollama_chat` / `_ollama_list_models`；`llm_config.py` 支持 `ollama` / `ark` / `openai` 三类 Provider，管理页可切换默认模型 |
 | 1126 加入 RBAC：注册登录、管理员配置角色权限 | 已完成 | `auth.py`（JWT + bcrypt）+ `models.py` 的 User/Role/Permission/UserRole/RolePermission 五表 + `require_permission` 数据隔离；`routers/auth.py`、`routers/admin.py` |
 | 1203 待办导入导出 | 已完成 | `routers/data.py`：`GET /api/data/export` 导出 CSV、`GET /api/data/import/template` 模板、`POST /api/data/import` CSV 导入、`POST /api/data/import-file` 智能导入；前端按钮「导出 CSV / 下载导入模板 / 导入 CSV / 智能导入」 |
-| 1203 助手对话框加附件操作 | 已完成 | 助手输入区「📎 上传文件，让 AI 自动提取待办」（`.txt/.md/.csv/.json/.pdf`），解析后进入确认弹窗再批量创建 |
+| 1203 助手对话框加附件操作 | 已完成 | 助手输入区「📎 上传文件，让 AI 自动提取待办」（`.txt/.md/.csv/.json/.pdf`），解析后进入确认弹窗再批量创建；未配置模型或调用失败时，`.txt/.md` 自动降级为本地按行规则提取，保证附件功能可用 |
 | 1210 公网部署（笔记中的 5 种方案任选） | 已完成 | 托管平台部署，线上地址见「在线演示」；另附 `Dockerfile`、`docker-compose.yml`、`app.sh`（WSL / 云服务器可用） |
 | 期末增强（额外） | 已完成 | 截止日期 `due_date` 全链路、轻量迁移、概览统计 `/api/todos/summary`、逾期筛选、助手 `postpone_todo` 延后意图、访问日志中间件、23 条 pytest 用例 |
 

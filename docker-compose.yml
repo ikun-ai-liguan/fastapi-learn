@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    container_name: pro-intern-demo
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:////data/app.db
+      # 生产部署请改成随机长字符串
+      JWT_SECRET: ${JWT_SECRET:-please-change-me-in-production}
+      # 可选：火山方舟 Key；不填时助手自动回退本地规则
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      ARK_BASE_URL: ${ARK_BASE_URL:-https://ark.cn-beijing.volces.com/api/v3}
+      ARK_MODEL: ${ARK_MODEL:-doubao-seed-2-1-lite-260915}
+      # 容器内访问宿主机 Ollama
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+    volumes:
+      - app_data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  app_data:

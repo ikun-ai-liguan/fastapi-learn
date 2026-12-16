@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="stylesheet" href="/static/style.css?v=20261216a" />
+</head>
+<body>
+  <!-- 登录 / 注册 -->
+  <div id="auth-overlay" class="auth-overlay" hidden>
+    <div class="auth-box">
+      <div class="auth-brand">
+        <div class="brand-mark">✓</div>
+        <h2>待办工作台</h2>
+      </div>
+      <p class="auth-sub">登录后使用，不同角色看到的功能不同</p>
+      <div class="auth-tabs">
+        <button type="button" data-tab="login" class="chip active">登录</button>
+        <button type="button" data-tab="register" class="chip">注册</button>
+      </div>
+      <form id="login-form" class="auth-form">
+        <input id="login-username" placeholder="用户名" required autocomplete="username" />
+        <input id="login-password" type="password" placeholder="密码" required autocomplete="current-password" />
+        <button type="submit" class="primary">登录</button>
+      </form>
+      <form id="register-form" class="auth-form" hidden>
+        <input id="reg-username" placeholder="用户名（至少 3 位）" required minlength="3" maxlength="64" />
+        <input id="reg-password" type="password" placeholder="密码（至少 6 位）" required minlength="6" maxlength="128" />
+        <input id="reg-display" placeholder="显示名（可选）" maxlength="64" />
+        <button type="submit" class="primary">注册并登录</button>
+      </form>
+      <p class="auth-hint">默认管理员：admin / admin123</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">✓</div>
+        <div>
+          <div class="brand-title">待办工作台 · 增强版</div>
+          <div class="brand-sub">FastAPI · 截止日期 · 自然语言助手</div>
+        </div>
+      </div>
+      <nav class="nav" id="nav">
+        <button type="button" class="nav-item" data-view="dashboard">
+          <span class="nav-ico">▦</span><span>仪表盘</span>
+        </button>
+        <button type="button" class="nav-item" data-view="todos">
+          <span class="nav-ico">☑</span><span>待办事项</span>
+        </button>
+        <button type="button" class="nav-item" data-view="assistant">
+          <span class="nav-ico">✦</span><span>自然语言助手</span>
+        </button>
+        <button type="button" class="nav-item" data-view="admin">
+          <span class="nav-ico">⚙</span><span>系统管理</span>
+        </button>
+      </nav>
+      <div class="sidebar-foot">
+        <nav class="links">
+          <a href="/docs" target="_blank" rel="noreferrer">API 文档</a>
+          <a href="/health" target="_blank" rel="noreferrer">健康检查</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- 主区域 -->
+    <div class="main">
+      <header class="topbar">
+        <h1 id="page-title">待办事项</h1>
+        <div id="user-bar" class="user-bar" hidden>
+          <span id="user-name" class="user-name"></span>
+          <span id="user-roles" class="user-roles"></span>
+          <button type="button" id="logout-btn" class="ghost">退出</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 仪表盘 -->
+        <section id="view-dashboard" class="view" hidden>
+          <div class="stats">
+            <div class="stat"><span class="stat-label">待办总数</span><strong id="stat-total">–</strong></div>
+            <div class="stat"><span class="stat-label">未完成</span><strong id="stat-pending">–</strong></div>
+            <div class="stat"><span class="stat-label">已完成</span><strong id="stat-completed">–</strong></div>
+            <div class="stat"><span class="stat-label">高优先级</span><strong id="stat-high">–</strong></div>
+            <div class="stat"><span class="stat-label">今日新增</span><strong id="stat-today">–</strong></div>
+            <div class="stat"><span class="stat-label">本周完成</span><strong id="stat-week-done">–</strong></div>
+            <div class="stat"><span class="stat-label">逾期未完成</span><strong id="stat-overdue" class="stat-danger">–</strong></div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2>快捷操作</h2></div>
+              <div class="quick-actions">
+                <button type="button" class="primary" data-goto="todos">前往待办列表</button>
+                <button type="button" class="ghost" data-goto="assistant" id="qa-to-assistant">用自然语言管理</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>模型状态</h2><button type="button" id="dash-refresh-models" class="ghost">刷新</button></div>
+              <div id="dash-providers" class="provider-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 待办事项 -->
+        <section id="view-todos" class="view" hidden>
+          <div class="card" id="create-card">
+            <form id="create-form" class="create-form" autocomplete="off">
+              <input id="title" name="title" maxlength="100" placeholder="要做点什么？" required />
+              <input id="description" name="description" maxlength="2000" placeholder="备注（可选）" />
+              <select id="priority" name="priority">
+                <option value="low">低优先级</option>
+                <option value="normal" selected>普通</option>
+                <option value="high">高优先级</option>
+              </select>
+              <input id="due-date" name="due_date" type="date" title="截止日期（可选）" aria-label="截止日期（可选）" />
+              <button type="submit" class="primary">添加</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="filters" id="filters">
+                <button type="button" data-status="all" class="chip active">全部</button>
+                <button type="button" data-status="pending" class="chip">未完成</button>
+                <button type="button" data-status="completed" class="chip">已完成</button>
+              </div>
+              <div class="search-row">
+                <select id="filter-priority">
+                  <option value="">全部优先级</option>
+                  <option value="high">高</option>
+                  <option value="normal">普通</option>
+                  <option value="low">低</option>
+                </select>
+                <input id="search" type="search" placeholder="搜索标题或描述" maxlength="50" />
+                <button type="button" id="clear-completed" class="ghost danger">清除已完成</button>
+              </div>
+            </div>
+            <div class="data-tools">
+              <button type="button" id="btn-export" class="ghost" data-perm="todo:read">导出 CSV</button>
+              <button type="button" id="btn-template" class="ghost" data-perm="todo:create">下载导入模板</button>
+              <button type="button" id="btn-import-csv" class="ghost" data-perm="todo:create">导入 CSV</button>
+              <button type="button" id="btn-import-smart" class="primary" data-perm="todo:create">智能导入（上传文件）</button>
+              <span class="hint">支持 .txt / .md / .csv / .json / .pdf，单文件最大 2MB</span>
+              <input type="file" id="file-import-csv" accept=".csv,.txt,.md" hidden />
+              <input type="file" id="file-import-smart" accept=".txt,.md,.csv,.json,.pdf" hidden />
+            </div>
+            <ul id="list" class="list"></ul>
+            <p id="empty" class="empty" hidden>这里还没有待办，先添加一条吧。</p>
+            <footer class="pager">
+              <button type="button" id="prev" class="ghost">上一页</button>
+              <span id="page-info">第 1 / 1 页</span>
+              <button type="button" id="next" class="ghost">下一页</button>
+            </footer>
+          </div>
+        </section>
+
+        <!-- 自然语言助手 -->
+        <section id="view-assistant" class="view" hidden>
+          <div class="card" id="chat-card">
+            <div class="card-head">
+              <h2>自然语言助手</h2>
+              <span class="hint">一次发起一个任务，确认和补充信息都在弹窗里完成</span>
+            </div>
+            <div class="model-bar">
+              <label for="model-select">模型</label>
+              <select id="model-select" disabled><option value="">加载中…</option></select>
+              <button type="button" id="ping-btn" class="ghost" title="测试所选 provider 的连接（3 秒超时）">测试连接</button>
+              <span id="model-ping" class="model-ping"></span>
+            </div>
+            <div id="provider-status" class="provider-status"></div>
+            <form id="task-form" class="task-form" autocomplete="off">
+              <input id="task-input" maxlength="500" placeholder="用一句话描述：现在先做什么？ / 把写周报延后 3 天 / 删除 10 天前的完成事项" required />
+              <button type="submit" id="task-submit" class="primary">执行</button>
+            </form>
+            <p class="task-tip">支持任意自然语言，与待办无关的输入会被过滤；查询直接给出结果，修改会先弹窗确认。</p>
+            <div id="chat-job" class="chat-job" hidden>
+              <span class="spinner"></span>
+              <span id="chat-job-text">正在处理…</span>
+              <button type="button" id="chat-job-cancel" class="ghost">取消</button>
+            </div>
+            <div class="smart-import-row">
+              <button type="button" id="btn-assistant-import" class="ghost" data-perm="todo:create">📎 上传文件，让 AI 自动提取待办</button>
+              <input type="file" id="file-assistant-import" accept=".txt,.md,.csv,.json,.pdf" hidden />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head history-head">
+              <h2>历史记录</h2>
+              <div class="history-tabs" id="history-tabs">
+                <button type="button" class="chip active" data-history="logs">操作历史</button>
+                <button type="button" class="chip" data-history="conv">对话历史</button>
+                <button type="button" class="chip" data-history="llm">模型交互</button>
+              </div>
+              <button type="button" id="refresh-history" class="ghost">刷新</button>
+            </div>
+            <div id="history-logs" class="history-panel"><div id="logs" class="logs"></div></div>
+            <div id="history-conv" class="history-panel" hidden><div id="conv-list" class="conv-list"></div></div>
+            <div id="history-llm" class="history-panel" hidden><div id="llm-list" class="llm-list"></div></div>
+          </div>
+        </section>
+
+        <!-- 系统管理 -->
+        <section id="view-admin" class="view" hidden>
+          <div class="admin-tabs" id="admin-tabs">
+            <button type="button" class="chip active" data-admin-tab="users">用户</button>
+            <button type="button" class="chip" data-admin-tab="roles">角色权限</button>
+            <button type="button" class="chip" data-admin-tab="providers">模型配置</button>
+          </div>
+
+          <div id="admin-tab-users" class="admin-tab-panel">
+            <div class="card">
+              <div class="card-head"><h2>用户管理</h2></div>
+              <div id="admin-users" class="admin-users"></div>
+            </div>
+          </div>
+
+          <div id="admin-tab-roles" class="admin-tab-panel" hidden>
+            <div class="card">
+              <div class="card-head"><h2>角色权限</h2></div>
+              <div id="admin-roles" class="admin-roles"></div>
+              <form id="create-role-form" class="create-form" autocomplete="off">
+                <input id="new-role-name" placeholder="新角色名" maxlength="64" required />
+                <button type="submit" class="ghost">创建角色</button>
+              </form>
+            </div>
+          </div>
+
+          <div id="admin-tab-providers" class="admin-tab-panel" hidden>
+            <div class="card">
+              <div class="card-head">
+                <h2>大模型配置</h2>
+                <span class="hint">管理员在此管理多个模型接入与 API Key（加密存储），所有用户共享</span>
+              </div>
+              <form id="provider-form" class="provider-form" autocomplete="off">
+                <input type="hidden" id="provider-id" />
+                <div class="form-row">
+                  <label>名称<input id="p-name" maxlength="64" placeholder="如：本地 Ollama / 公司方舟" required /></label>
+                  <label>类型
+                    <select id="p-type">
+                      <option value="ollama">Ollama（本地，无需 Key）</option>
+                      <option value="ark">火山方舟 Ark</option>
+                      <option value="openai">OpenAI 兼容</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-row">
+                  <label>Base URL<input id="p-base-url" maxlength="255" placeholder="http://localhost:11434/v1" required /></label>
+                  <label>默认模型<input id="p-default-model" maxlength="128" placeholder="qwen3.5:4b / doubao-seed-..." /></label>
+                </div>
+                <div class="form-row">
+                  <label>API Key（留空表示不修改）<input id="p-api-key" type="password" maxlength="500" placeholder="ollama 可留空" autocomplete="new-password" /></label>
+                  <label class="check-label"><input type="checkbox" id="p-active" checked /> 启用</label>
+                  <label class="check-label"><input type="checkbox" id="p-default" /> 设为默认</label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="primary" id="provider-submit">添加</button>
+                  <button type="button" class="ghost" id="provider-cancel-edit" hidden>取消编辑</button>
+                </div>
+              </form>
+              <div id="admin-providers" class="provider-table"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 通用弹窗 -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-mask" data-modal="cancel"></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title"></h3>
+      <p id="modal-hint" class="modal-hint"></p>
+      <div id="modal-input-wrap" class="modal-input-wrap" hidden>
+        <input id="modal-input" maxlength="300" placeholder="请补充信息…" />
+      </div>
+      <ul id="modal-items" class="modal-items"></ul>
+      <footer class="modal-footer">
+        <button type="button" id="modal-cancel" class="ghost">取消</button>
+        <button type="button" id="modal-ok" class="primary">确认</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="smart-job" class="smart-job" hidden>
+    <div class="smart-job-main">
+      <span id="smart-job-spinner" class="spinner"></span>
+      <div>
+        <strong id="smart-job-title">正在解析文件…</strong>
+        <p id="smart-job-sub" class="smart-job-sub"></p>
+      </div>
+    </div>
+    <button type="button" id="smart-job-cancel" class="ghost">取消解析</button>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/app.js?v=20261216a"></script>
+</body>
+</html>

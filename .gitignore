@@ -1,19 +1,41 @@
-# Python 缓存
+# Python 字节码
 __pycache__/
 *.py[cod]
-*.egg-info/
-.eggs/
+*$py.class
 
 # 虚拟环境
-venv/
-.venv/
 mycollenv/
+.venv/
+venv/
 env/
 
-# 编辑器 / 工具目录
-.codeartsoer/
-.vscode/
-.idea/
+# SQLite 数据库文件（运行时生成，不参与版本管理）
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
 
-# 日志与临时文件
-*.log
+# 环境变量（示例文件仍保留）
+.env
+.env.*
+!.env.example
+
+# 测试与工具缓存
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# 运行时目录（进程号、依赖哈希等）
+.run/
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Trae 生成的分享包
+.trae-html-share-packages/

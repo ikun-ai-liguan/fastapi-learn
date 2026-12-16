@@ -1,0 +1,10 @@
+fastapi==0.162.0
+uvicorn==0.54.0
+sqlalchemy==2.1.8
+jinja2==3.1.6
+openai>=1.0
+passlib[bcrypt]>=1.7
+pyjwt>=2.8
+cryptography>=42.0
+python-multipart>=0.0.9
+pypdf>=4.0

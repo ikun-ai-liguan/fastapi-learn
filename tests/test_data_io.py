@@ -169,3 +169,32 @@ def test_attachment_uses_llm_when_available(client, admin_headers, monkeypatch):
     assert result["type"] == "confirm", result
     assert [i["title"] for i in result["action"]["items"]] == ["模型解析出的待办"]
     assert called.get("text") == "随便一段文字"
+
+
+def test_attachment_with_explicit_model_does_not_deadlock(client, admin_headers):
+    """回归：显式传 model 时附件解析不能死锁（_state 内部会获取不可重入的会话锁）。"""
+    created = client.post(
+        "/api/admin/llm-providers",
+        headers=admin_headers,
+        json={
+            "name": "测试模型2",
+            "type": "ollama",
+            "base_url": "http://127.0.0.1:9/v1",
+            "default_model": "m1",
+            "is_default": True,
+        },
+    )
+    assert created.status_code == 201, created.text
+
+    resp = client.post(
+        "/api/data/import-file",
+        headers=admin_headers,
+        data={"session_id": "att-model-1", "model": "测试模型2::m1"},
+        files={"file": ("notes.txt", "整理报告\n复习路由\n".encode("utf-8"), "text/plain")},
+    )
+    assert resp.status_code == 200, resp.text
+    snap = _wait_import(client, admin_headers, timeout=10.0)
+    assert snap["status"] == "done", snap
+    result = snap["result"]
+    assert result["type"] == "confirm", result
+    assert [i["title"] for i in result["action"]["items"]] == ["整理报告", "复习路由"]

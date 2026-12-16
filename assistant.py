@@ -386,8 +386,8 @@ def _import_from_text(
     if not content:
         return {"type": "answer", "reply": "文件内容为空，没有可导入的内容。"}
     if model:
-        with _sessions_lock:
-            _state(session_id)["model"] = model
+        # 注意：_state() 内部会获取 _sessions_lock（非重入锁），不能在外层再包锁
+        _state(session_id)["model"] = model
     active_model = _state(session_id).get("model") or model
 
     _record_conversation(
